@@ -45,8 +45,8 @@ const COUNT: usize = Brand::COUNT;
 const BRANDS: [Brand; COUNT] = Brand::ALL;
 /// Both tabs are this tall, so the window stays the same size.
 const GROUP: f32 = 448.0;
-/// Seven settings fill the General tab.
-const TALL_ROW: f32 = GROUP / 7.0;
+/// Eight settings fill the General tab.
+const TALL_ROW: f32 = GROUP / 8.0;
 /// One model in the list.
 const LINE: f32 = 36.0;
 /// Where the list of models starts and ends, under the tabs.
@@ -190,6 +190,7 @@ enum Id {
     /// Let Peel find it again.
     Forget,
     Ask,
+    Freely,
     Key(Slot),
     Volume,
     Edge,
@@ -585,6 +586,7 @@ impl Ui {
                 );
             }
             Id::Ask => self.change(|c| c.ask_first = !c.ask_first),
+            Id::Freely => self.change(|c| c.run_freely = !c.run_freely),
             Id::Key(slot) => {
                 self.binding = if self.binding == Some(slot) { None } else { Some(slot) };
                 app::router(|r| match self.binding {
@@ -723,6 +725,8 @@ impl Sheet<'_, '_> {
         self.key(Slot::Bin);
         self.rule();
         self.toggle(Id::Ask, "Ask me first", "Wait until I type what I want, instead of guessing.", ui.cfg.ask_first);
+        self.rule();
+        self.toggle(Id::Freely, "Run commands without asking", "Deleting, sending and other risky ones still wait for you.", ui.cfg.run_freely);
         self.rule();
         self.slider(Id::Edge, "White edge", "The line around every sticker.", &format!("{} px", ui.cfg.border.round() as i32));
         self.rule();
@@ -1616,6 +1620,7 @@ pub fn pictures(dir: &str) {
         ui.binding = Some(Slot::Bin);
         ui.cfg.muted = true;
         ui.cfg.ask_first = true;
+        ui.cfg.run_freely = true;
         ui.focus = Some(Id::Edge);
         save(&mut ui, &format!("8-states-{tone}"));
     }

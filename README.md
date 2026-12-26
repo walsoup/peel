@@ -60,6 +60,10 @@ It can only answer. Text on a page can be written to trick an AI, so:
 - It can only suggest a command after you've typed a request. You see the whole
   command, and it runs only when you press Run. It runs as you, with everything
   you can do, so read it first. What it prints, up to 9,000 characters, goes to the agent.
+- "Run commands without asking" in the settings skips that press. It's off at
+  first. It still needs a typed request, stops to ask after three commands in a
+  row, and waits for Run on anything that looks like it deletes, overwrites or
+  sends something. That check is a list of words, so it can miss things.
 - It fills in a sticker, and Peel draws it. Buttons do nothing until you press
   them, and link buttons always show the real site.
 

@@ -1,6 +1,6 @@
 [package]
 name = "peel"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 description = "Circle anything on your screen and peel it off like a sticker"
 license = "MIT"

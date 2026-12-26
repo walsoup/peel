@@ -382,6 +382,7 @@ impl Painter {
             _ => Mode::Guess,
         };
         stage.mode = mode(&cfg);
+        stage.freely = cfg.run_freely;
         if stage.mode != Mode::Off && ask {
             agent.warm();
         }
@@ -472,6 +473,7 @@ impl Painter {
                         stage.border = cfg.border * stage.scale;
                         stage.world.calm = cfg.reduced_motion.unwrap_or_else(wants_calm);
                         stage.mode = mode(&cfg);
+                        stage.freely = cfg.run_freely;
                         if stage.mode != Mode::Off && ask {
                             agent.warm();
                         }

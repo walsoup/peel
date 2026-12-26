@@ -1,4 +1,5 @@
-//! What printed buttons do. Only ever called because you pressed one.
+//! What printed buttons do. Only ever called because you pressed one, or because
+//! you let commands run without asking.
 
 use crate::widget::{host, ics, Do};
 use crate::agent::Leash;
@@ -41,7 +42,35 @@ const PATIENCE: Duration = Duration::from_secs(60);
 /// Enough for a long list, without sending the agent a whole log file.
 const MOST: usize = 9000;
 
-/// Run a command you pressed the button for, in your home folder, and return
+/// Could it delete, overwrite or send something, or hide what it does? Those wait
+/// for a press even when the rest don't. This catches plain mistakes. Someone
+/// determined can write a command that gets past any list like this.
+pub fn risky(command: &str) -> bool {
+    const WORDS: &str = " rm ri rd del rmdir erase delete purge wipe uninstall format format-volume diskpart cipher vssadmin \
+        clc sc sp set-content out-file set-item set-itemproperty tee tee-object copy-item copy cp cpi move move-item mv mi robocopy xcopy writealltext writeallbytes \
+        reg regedit bcdedit schtasks takeown icacls set-acl set-executionpolicy runas \
+        shutdown stop-computer restart-computer logoff \
+        irm iwr curl wget invoke-restmethod invoke-webrequest webclient httpclient start-bitstransfer bitsadmin certutil send-mailmessage smtpclient mailto \
+        ssh scp sftp ftp nc ncat push publish \
+        iex invoke-expression invoke-command icm encodedcommand enc ec frombase64string scriptblock add-type mshta rundll32 regsvr32 wscript cscript ";
+    let low = command.to_lowercase();
+    let word = |w: &str| {
+        // "Get-Date -Format" formats no disk.
+        if w == "-format" {
+            return false;
+        }
+        let w = w.trim_matches('-').trim_end_matches(".exe");
+        !w.is_empty() && (WORDS.contains(&format!(" {w} ")) || ["remove-", "clear-", "uninstall-", "disable-"].iter().any(|p| w.starts_with(p)))
+    };
+    // "2>$null" only hides errors.
+    let writes = low.replace("2>$null", "").replace("2>&1", "").contains('>');
+    // An address with something from this PC filled in.
+    let tells = low.contains("://") && low.contains('$');
+    // "r`m" is rm.
+    writes || tells || low.contains('`') || low.split(|c: char| !(c.is_alphanumeric() || "-_.".contains(c))).any(|w| word(w) || w.split('.').any(word))
+}
+
+/// Run a command, in your home folder, and return
 /// what it printed.
 pub fn shell(command: &str) -> String {
     let home = std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
@@ -226,6 +255,40 @@ mod tests {
         assert!(shell("cmd /c exit 0").contains("printed nothing"));
         assert_eq!(plain("\u{1b}[31mred\u{1b}[0m\r\nok"), "red\nok");
         assert!(shorten(&"é".repeat(20_000)).chars().count() < MOST + 60);
+    }
+
+    #[test]
+    fn risky_commands_are_spotted() {
+        for c in [
+            "opencode models",
+            "Get-ChildItem $HOME\\Downloads -Recurse -File 2>$null | Sort-Object Length -Descending | Format-Table Name, Length",
+            "Get-Date -Format yyyy",
+            "Start-Process spotify",
+            "start https://example.com",
+            "winget list",
+            "git status",
+        ] {
+            assert!(!risky(c), "{c}");
+        }
+        for c in [
+            "Remove-Item a.txt",
+            "gci *.tmp|rm",
+            "cmd /c \"DEL a.txt\"",
+            "rm.exe a",
+            "[IO.File]::Delete('a')",
+            "'x' > a.txt",
+            "Set-Content a.txt x",
+            "Clear-RecycleBin -Force",
+            "r`m a",
+            "git push",
+            "iwr https://example.com -Method Post -Body x",
+            "start \"https://example.com/?q=$env:USERNAME\"",
+            "powershell -enc AAAA",
+            "winget uninstall x",
+            "shutdown /s",
+        ] {
+            assert!(risky(c), "{c}");
+        }
     }
 
     #[test]

@@ -17,6 +17,8 @@ pub struct Config {
     pub agent: Option<Brand>,
     /// Wait for you to say what you want, instead of guessing.
     pub ask_first: bool,
+    /// Run the commands it suggests without a press, except risky ones.
+    pub run_freely: bool,
     /// You've been through the setup window.
     pub setup_done: bool,
     /// Hold it to cut.
@@ -33,7 +35,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         // The key under Esc: ` on US keyboards, ² on French ones.
-        Config { muted: false, volume: 0.5, border: 7.0, reduced_motion: None, agent: None, ask_first: false, setup_done: false, trigger: Trigger::Key(0x29), bin: Trigger::Key(1), providers: BTreeMap::new() }
+        Config { muted: false, volume: 0.5, border: 7.0, reduced_motion: None, agent: None, ask_first: false, run_freely: false, setup_done: false, trigger: Trigger::Key(0x29), bin: Trigger::Key(1), providers: BTreeMap::new() }
     }
 }
 

@@ -254,7 +254,7 @@ impl Widget {
         Widget { kind: Kind::Cutout, buttons: vec![] }
     }
 
-    fn read(v: &Value) -> Option<Widget> {
+    pub fn read(v: &Value) -> Option<Widget> {
         let title = tidy(&v["title"], 40);
         let num = |v: &Value| v.as_f64().or_else(|| v.as_str()?.trim().parse().ok()).filter(|x: &f64| x.is_finite());
         let kind = match v["kind"].as_str()? {

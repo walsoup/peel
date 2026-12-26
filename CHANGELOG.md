@@ -2,6 +2,10 @@
 
 The top entry becomes the text of the next release.
 
+## 0.0.2
+
+- New setting: "Run commands without asking". It's off until you turn it on. Commands that delete, overwrite or send something still wait for you to press Run.
+
 ## 0.0.1
 
 The first one.

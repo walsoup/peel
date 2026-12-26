@@ -1,6 +1,7 @@
 //! Everything on screen, and what each command does to it. Knows nothing about
 //! windows, so the live app and the test renderer both run exactly this.
 
+use crate::act::risky;
 use crate::agent::{Ask, Context, Line};
 use crate::face::{Act, Cut, Hot, Pen, View};
 use crate::gfx::{Marks, Page};
@@ -30,7 +31,7 @@ pub enum Wish {
     Drop(u32),
     /// You pressed a printed button.
     Do { id: u32, button: usize, act: Do },
-    /// You pressed Run.
+    /// You pressed Run, or let it run them without asking.
     Run { id: u32, turn: u32, command: String },
     /// Open the text box for a sticker that covers this area.
     Type { id: u32, lo: V2, hi: V2, last: Option<String> },
@@ -63,6 +64,8 @@ struct Item {
     open: bool,
     turn: u32,
     ran: Option<(String, String)>,
+    /// How many commands have run by themselves since you last said something.
+    alone: u32,
     /// What's being looked up on the web for it.
     looking: Option<String>,
     trouble: Option<String>,
@@ -162,6 +165,8 @@ pub struct Stage {
     pub scale: f32,
     pub armed: bool,
     pub mode: Mode,
+    /// Run what the agent suggests without a press, unless it looks risky.
+    pub freely: bool,
     /// Seconds since 1970. Set it before anything else happens.
     pub now: f64,
     items: HashMap<u32, Item>,
@@ -188,6 +193,8 @@ pub struct Stage {
 /// Seconds the line takes to become the sticker's edge.
 const FADE: f32 = 0.2;
 const MAX_STICKERS: usize = 60;
+/// This many commands in a row may run by themselves.
+const ALONE: u32 = 3;
 /// Rings this many times, then waits quietly.
 const RINGS: f64 = 30.0;
 const RING_EVERY: f64 = 1.7;
@@ -203,6 +210,7 @@ impl Stage {
             scale,
             armed: false,
             mode: Mode::Off,
+            freely: false,
             now: 0.0,
             items: HashMap::new(),
             pen: Pen::new().expect("Direct2D comes with Windows"),
@@ -279,6 +287,7 @@ impl Stage {
                     i.talk.push(Line::new(true, words.clone()));
                     i.words.push(words);
                     i.ran = None;
+                    i.alone = 0;
                     self.ask(id);
                 }
             }
@@ -491,6 +500,7 @@ impl Stage {
             open: false,
             turn: 0,
             ran: None,
+            alone: 0,
             looking: None,
             trouble: None,
             hot: vec![],
@@ -570,8 +580,16 @@ impl Stage {
                 *all = vec![w, Widget::plain()];
             }
         }
-        let more = i.looking.is_some();
-        i.waiting = more;
+        // It's on the sticker while it runs, so you can still see what it did.
+        let run = match &result {
+            Ok(all) if self.freely && i.alone < ALONE => match &all[0].kind {
+                Kind::Command { command, .. } if !risky(command) => Some(command.clone()),
+                _ => None,
+            },
+            _ => None,
+        };
+        let more = i.looking.is_some() || run.is_some();
+        i.waiting = i.looking.is_some();
         match result {
             Ok(options) => {
                 news = options[0] != Widget::plain();
@@ -589,6 +607,11 @@ impl Stage {
                 self.wishes.push(Wish::Tell(why));
                 news = false;
             }
+        }
+        if let Some(command) = run {
+            i.alone += 1;
+            i.toast = Some((0, "Running…".into(), now + 90.0));
+            self.wishes.push(Wish::Run { id, turn, command });
         }
         let good = i.trouble.is_none();
         self.changed(id);
@@ -986,6 +1009,35 @@ mod tests {
         s.wishes.clear();
         s.command(Cmd::Ran(id, 2, "opencode models".into(), "a\nb".into()), &mut shot);
         assert!(matches!(&s.wishes[0], Wish::Ask(a) if a.ran.as_ref().unwrap().1 == "a\nb"));
+    }
+
+    #[test]
+    fn commands_can_run_without_asking() {
+        let mut s = stage();
+        (s.mode, s.freely) = (Mode::Guess, true);
+        let id = cut_at(&mut s, v2(200.0, 300.0));
+        // Runs whatever is offered, and says if it did.
+        let offer = |s: &mut Stage, c: &str| {
+            s.wishes.clear();
+            let turn = s.items[&id].turn;
+            let w = Widget::read(&serde_json::json!({"kind": "command", "why": "x", "command": c})).unwrap();
+            s.command(Cmd::Answer(id, turn, Ok(vec![w, Widget::plain()])), &mut shot);
+            let ran = s.wishes.iter().any(|w| matches!(w, Wish::Run { command, .. } if command == c));
+            assert_eq!(s.sticker(id).unwrap().busy, ran);
+            if ran {
+                s.command(Cmd::Ran(id, turn, c.into(), "ok".into()), &mut shot);
+            }
+            ran
+        };
+        assert!(!offer(&mut s, "opencode models"), "you never asked for anything");
+        s.command(Cmd::Say(id, "what models do I have".into()), &mut shot);
+        assert!(!offer(&mut s, "Remove-Item a.txt"), "deleting waits for you");
+        for _ in 0..ALONE {
+            assert!(offer(&mut s, "opencode models"));
+        }
+        assert!(!offer(&mut s, "opencode models"), "it kept going");
+        s.command(Cmd::Say(id, "again".into()), &mut shot);
+        assert!(offer(&mut s, "opencode models"));
     }
 
     #[test]
