@@ -1,7 +1,13 @@
+<div align="center">
+
+<img src="docs/logo.svg" width="128" alt="">
+
 # Peel
 
-Hold a key, circle anything on your screen, and it peels off like a sticker. Then
-the AI you already have on your PC turns it into something you can use.
+Hold a key, circle anything on your screen, and it peels off like a sticker.<br>
+Then the AI you already have on your PC turns it into something you can use.
+
+</div>
 
 ![Circling a line of a recipe, which peels off and becomes a 25 minute timer](docs/peel.gif)
 

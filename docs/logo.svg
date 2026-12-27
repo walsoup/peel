@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-19 -18 38 38" role="img" aria-label="Peel">
+  <defs>
+    <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="6.5" y1="6.5" x2="2" y2="2">
+      <stop offset="0" stop-color="#cdc5b6"/>
+      <stop offset=".35" stop-color="#f1ece1"/>
+      <stop offset="1" stop-color="#e2dac9"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation=".9"/></filter>
+    <clipPath id="on"><path d="M15.325-2.325A15.5 15.5 0 1 0-2.325 15.325Z"/></clipPath>
+  </defs>
+  <path d="M15.325-2.325A15.5 15.5 0 1 0-2.325 15.325Z" transform="translate(0 .8)" opacity=".4" filter="url(#soft)"/>
+  <path d="M15.325-2.325A15.5 15.5 0 1 0-2.325 15.325Z" fill="#fcfcfc"/>
+  <path d="M12.49 .51A12.5 12.5 0 1 0 .51 12.49Z" fill="#f05c40"/>
+  <g clip-path="url(#on)"><path d="M15.325-2.325A15.5 15.5 0 0 0-2.325 15.325Z" transform="translate(-.7 -.3)" opacity=".45" filter="url(#soft)"/></g>
+  <path d="M15.325-2.325A15.5 15.5 0 0 0-2.325 15.325Z" fill="url(#back)"/>
+</svg>
